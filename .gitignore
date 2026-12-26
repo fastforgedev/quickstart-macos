@@ -1,0 +1,5 @@
+build/
+dist/
+*.xcuserdata/
+.minact/
+.DS_Store

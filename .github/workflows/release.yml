@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Package (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Fastforge
+        uses: fastforgedev/actions/setup@main
+
+      - name: Package
+        id: package
+        uses: fastforgedev/actions/package@main
+        with:
+          platform: macos
+          target: dmg,pkg
+          build-args: "project=QuickstartMacOS.xcodeproj,scheme=QuickstartMacOS,configuration=Release,derived-data-path=build"
+          artifact-name: "quickstart-macos-{{build_name}}-{{platform}}.{{ext}}"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos
+          path: dist/
+
+  publish:
+    name: Publish to GitHub Releases
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Fastforge
+        uses: fastforgedev/actions/setup@main
+
+      - name: Download packaged artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-macos
+          path: release-artifacts
+
+      - name: Collect artifact paths
+        id: collect
+        shell: bash
+        run: |
+          paths="$(find release-artifacts -type f | LC_ALL=C sort | paste -sd, -)"
+          printf 'paths=%s\n' "$paths" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to GitHub Releases
+        uses: fastforgedev/actions/publish@main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path: ${{ steps.collect.outputs.paths }}
+          target: github
+          app-version: ${{ github.ref_name }}
+          github-repo: ${{ github.repository }}
+          github-release-title: ${{ github.ref_name }}
+          publish-args: '{"release-tag":"${{ github.ref_name }}"}'

@@ -1,0 +1,8 @@
+project:
+  display_name: Quickstart macOS
+  app_id: dev.fastforge.quickstart-macos
+  description: Quickstart native macOS SwiftUI application packaged and published with Fastforge
+  homepage: https://fastforge.dev
+  icon: assets/icon.png
+  license: MIT
+  maintainer: Fastforge <team@fastforge.dev>
